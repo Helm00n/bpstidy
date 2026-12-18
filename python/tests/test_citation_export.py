@@ -51,3 +51,24 @@ def test_citation_and_xlsx_csv_export(tmp_path: Path) -> None:
     meta_dict = {row[0]: row[1] for row in ws_meta.iter_rows(min_row=2, values_only=True)}
     assert "Badan Pusat Statistik" in meta_dict["Sitasi APA 7"]
     assert "unofficial" in meta_dict["Disclaimer"].lower()
+
+
+def test_xlsx_text_starting_with_equals_is_not_formula(tmp_path: Path) -> None:
+    from bpstidy.citation import build_citation
+    from bpstidy.models import TableResult
+
+    cit = build_citation(
+        title='=HYPERLINK("x")',
+        source_id="1",
+        domain_code="0000",
+        domain_name="Indonesia",
+        source_url="https://webapi.bps.go.id/",
+    )
+    res = TableResult(
+        records=[{"vervar": "=1+1", "value": 2.0}], citation=cit, columns=["vervar", "value"]
+    )
+    out = res.to_xlsx(tmp_path / "x.xlsx")
+    wb = load_workbook(out)
+    assert wb["Data"]["A2"].data_type == "s"
+    assert wb["Data"]["A2"].value == "=1+1"
+    assert wb["Metadata_Sitasi"]["B2"].data_type == "s"

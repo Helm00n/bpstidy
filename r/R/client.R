@@ -23,6 +23,60 @@
   masked
 }
 
+.bps_segment_rules <- c(
+  domain = "^[0-9]{4}$",
+  var_id = "^[0-9]+$",
+  table_id = "^[A-Za-z0-9=_-]+$",
+  subject_id = "^[0-9]+$",
+  th = "^[0-9:;,]+$",
+  type = "^(all|prov|kab|kabbyprov)$",
+  lang = "^(ind|eng)$"
+)
+
+.bps_check_segment <- function(name, value) {
+  txt <- trimws(as.character(value))
+  if (length(txt) != 1L || !grepl(.bps_segment_rules[[name]], txt)) {
+    stop(sprintf("Parameter %s = '%s' tidak valid untuk Web API BPS.", name, paste(txt, collapse = ",")),
+      call. = FALSE
+    )
+  }
+  txt
+}
+
+.bps_parse_body <- function(body_txt, url_masked) {
+  tryCatch(
+    jsonlite::fromJSON(body_txt, simplifyVector = FALSE),
+    error = function(e) {
+      stop("Respons bukan JSON valid dari ", url_masked,
+        " (server BPS mungkin sedang maintenance; coba lagi nanti).",
+        call. = FALSE
+      )
+    }
+  )
+}
+
+.bps_format_domain_label <- function(domain_id, domain_name, domain_url = "") {
+  nm <- trimws(as.character(domain_name %||% ""))
+  if (identical(domain_id, "0000")) return("Indonesia")
+  if (!nzchar(nm)) return("")
+  if (endsWith(domain_id, "00")) return(paste("Provinsi", nm))
+  if (grepl("kota.bps.go.id", tolower(domain_url %||% ""), fixed = TRUE)) return(paste("Kota", nm))
+  paste("Kabupaten", nm)
+}
+
+.bps_resolve_domain_name <- function(domain, api_key = NULL, use_cache = TRUE) {
+  if (identical(domain, "0000")) return("Indonesia")
+  doms <- tryCatch(
+    bps_domains("all", api_key = api_key, use_cache = use_cache),
+    error = function(e) NULL
+  )
+  if (is.null(doms) || nrow(doms) == 0L || !"domain_id" %in% names(doms)) return("")
+  hit <- doms[doms$domain_id == domain, , drop = FALSE]
+  if (nrow(hit) == 0L) return("")
+  url <- if ("domain_url" %in% names(hit)) hit$domain_url[[1]] else ""
+  .bps_format_domain_label(domain, hit$domain_name[[1]], url)
+}
+
 .bps_request_json <- function(
   path_without_key,
   api_key = NULL,
@@ -37,7 +91,7 @@
 
   if (isTRUE(use_cache)) {
     cached <- .bps_cache_get(cache_key, cache_dir = cache_dir, ttl_seconds = cache_ttl)
-    if (!is.null(cached)) return(cached)
+    if (!is.null(cached)) return(.bps_parse_body(cached, cache_key))
   }
 
   full_url <- paste0(.bps_base_url, "/", clean_path, "/key/", key, "/")
@@ -49,6 +103,7 @@
   req <- httr2::req_retry(
     req,
     max_tries = 4L,
+    retry_on_failure = TRUE,
     is_transient = function(resp) httr2::resp_status(resp) %in% c(429L, 500L, 502L, 503L, 504L)
   )
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
@@ -70,14 +125,14 @@
     )
   }
 
-  payload <- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
+  payload <- .bps_parse_body(body_txt, .bps_mask_secret(full_url, key))
   if (!identical(payload$status, "OK")) {
     msg <- .bps_mask_secret(as.character(payload$message %||% "Unknown API error"), key)
     stop("Web API BPS mengembalikan status gagal: ", msg, call. = FALSE)
   }
 
   if (isTRUE(use_cache)) {
-    .bps_cache_set(cache_key, payload, cache_dir = cache_dir, ttl_seconds = cache_ttl)
+    .bps_cache_set(cache_key, body_txt, cache_dir = cache_dir, ttl_seconds = cache_ttl)
   }
   payload
 }
@@ -122,7 +177,14 @@
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` of BPS regional domains.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' prov <- bps_domains("prov", query = "jawa")
+#' head(prov)
+#' }
 bps_domains <- function(type = "all", query = NULL, api_key = NULL, use_cache = TRUE) {
+  type <- .bps_check_segment("type", type)
   payload <- .bps_request_json(paste0("domain/type/", type), api_key = api_key, use_cache = use_cache)
   items <- if (is.list(payload$data) && length(payload$data) >= 2L) payload$data[[2]] else list()
   tbl <- .list_to_tibble(items)
@@ -144,7 +206,15 @@ bps_domains <- function(type = "all", query = NULL, api_key = NULL, use_cache = 
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` of BPS subjects.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' subj <- bps_subjects("0000", max_pages = 1)
+#' head(subj)
+#' }
 bps_subjects <- function(domain = "0000", lang = "ind", max_pages = NULL, api_key = NULL, use_cache = TRUE) {
+  domain <- .bps_check_segment("domain", domain)
+  lang <- .bps_check_segment("lang", lang)
   tpl <- paste0("list/model/subject/lang/", lang, "/domain/", domain, "/page/%d")
   .list_to_tibble(.bps_collect_paginated(tpl, api_key = api_key, max_pages = max_pages, use_cache = use_cache))
 }
@@ -160,6 +230,12 @@ bps_subjects <- function(domain = "0000", lang = "ind", max_pages = NULL, api_ke
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` of BPS variables.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' vars <- bps_variables("0000", keyword = "kemiskinan", max_pages = 1)
+#' head(vars)
+#' }
 bps_variables <- function(
   domain = "0000",
   subject_id = NULL,
@@ -169,8 +245,10 @@ bps_variables <- function(
   api_key = NULL,
   use_cache = TRUE
 ) {
+  domain <- .bps_check_segment("domain", domain)
+  lang <- .bps_check_segment("lang", lang)
   segs <- c(paste0("list/model/var/lang/", lang, "/domain/", domain))
-  if (!is.null(subject_id)) segs <- c(segs, paste0("subject/", subject_id))
+  if (!is.null(subject_id)) segs <- c(segs, paste0("subject/", .bps_check_segment("subject_id", subject_id)))
   if (!is.null(keyword) && nzchar(trimws(keyword))) {
     segs <- c(segs, paste0("keyword/", utils::URLencode(trimws(keyword), reserved = TRUE)))
   }
@@ -189,6 +267,12 @@ bps_variables <- function(
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` of BPS static tables metadata.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' tabs <- bps_static_tables("0000", keyword = "penduduk", max_pages = 1)
+#' head(tabs)
+#' }
 bps_static_tables <- function(
   domain = "0000",
   keyword = NULL,
@@ -197,6 +281,8 @@ bps_static_tables <- function(
   api_key = NULL,
   use_cache = TRUE
 ) {
+  domain <- .bps_check_segment("domain", domain)
+  lang <- .bps_check_segment("lang", lang)
   segs <- c(paste0("list/model/statictable/lang/", lang, "/domain/", domain))
   if (!is.null(keyword) && nzchar(trimws(keyword))) {
     segs <- c(segs, paste0("keyword/", utils::URLencode(trimws(keyword), reserved = TRUE)))
@@ -216,7 +302,15 @@ bps_static_tables <- function(
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` of available `th_id` and calendar year labels.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' bps_years("0000", 195)
+#' }
 bps_years <- function(domain, var_id, lang = "ind", max_pages = NULL, api_key = NULL, use_cache = TRUE) {
+  domain <- .bps_check_segment("domain", domain)
+  var_id <- .bps_check_segment("var_id", var_id)
+  lang <- .bps_check_segment("lang", lang)
   tpl <- paste0("list/model/th/lang/", lang, "/domain/", domain, "/var/", var_id, "/page/%d")
   .list_to_tibble(.bps_collect_paginated(tpl, api_key = api_key, max_pages = max_pages, use_cache = use_cache))
 }
@@ -245,6 +339,13 @@ bps_years <- function(domain, var_id, lang = "ind", max_pages = NULL, api_key = 
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` with `citation` and `warnings` attributes.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' poverty <- bps_dynamic("0000", 195, years = "2023:2024")
+#' head(poverty)
+#' attr(poverty, "citation")$apa7
+#' }
 bps_dynamic <- function(
   domain,
   var_id,
@@ -257,25 +358,33 @@ bps_dynamic <- function(
   use_cache = TRUE
 ) {
   format <- match.arg(format)
+  domain <- .bps_check_segment("domain", domain)
+  var_id <- .bps_check_segment("var_id", var_id)
+  lang <- .bps_check_segment("lang", lang)
   resolved_th <- if (!is.null(th) && nzchar(trimws(as.character(th)))) {
-    trimws(as.character(th))
+    .bps_check_segment("th", th)
   } else {
     yr_tbl <- bps_years(domain, var_id, lang = lang, api_key = api_key, use_cache = use_cache)
     if (nrow(yr_tbl) == 0L) stop("Tidak ditemukan daftar tahun (`th`) untuk variabel ini.", call. = FALSE)
     label_col <- if ("th" %in% names(yr_tbl)) yr_tbl$th else yr_tbl$tahun
+    if (is.null(label_col)) stop("Respons daftar tahun BPS tidak memiliki kolom `th`/`tahun`.", call. = FALSE)
     if (is.null(years)) {
       paste(yr_tbl$th_id, collapse = ";")
     } else {
       req_yrs <- trimws(.expand_years_r(years))
       matched <- yr_tbl$th_id[label_col %in% req_yrs]
-      if (length(matched) == 0L) stop("Tahun yang diminta tidak tersedia.", call. = FALSE)
+      if (length(matched) == 0L) {
+        stop("Tahun yang diminta tidak tersedia. Tersedia: ", paste(sort(label_col), collapse = ", "),
+          call. = FALSE
+        )
+      }
       paste(matched, collapse = ";")
     }
   }
 
   path <- paste0("list/model/data/lang/", lang, "/domain/", domain, "/var/", var_id, "/th/", resolved_th)
   payload <- .bps_request_json(path, api_key = api_key, use_cache = use_cache)
-  dname <- if (!is.null(domain_name)) domain_name else if (as.character(domain) == "0000") "Indonesia" else ""
+  dname <- domain_name %||% .bps_resolve_domain_name(domain, api_key = api_key, use_cache = use_cache)
   bps_parse_dynamic(
     payload,
     domain_code = as.character(domain),
@@ -298,6 +407,12 @@ bps_dynamic <- function(
 #' @param use_cache Logical; whether to use the local SQLite TTL cache.
 #' @return A `tibble` with `citation` and `warnings` attributes.
 #' @export
+#' @examples
+#' \dontrun{
+#' # Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+#' tbl <- bps_static("0000", 2264)
+#' head(tbl)
+#' }
 bps_static <- function(
   domain,
   table_id,
@@ -309,9 +424,12 @@ bps_static <- function(
   use_cache = TRUE
 ) {
   format <- match.arg(format)
+  domain <- .bps_check_segment("domain", domain)
+  table_id <- .bps_check_segment("table_id", table_id)
+  lang <- .bps_check_segment("lang", lang)
   path <- paste0("view/model/statictable/lang/", lang, "/domain/", domain, "/id/", table_id)
   payload <- .bps_request_json(path, api_key = api_key, use_cache = use_cache)
-  dname <- if (!is.null(domain_name)) domain_name else if (as.character(domain) == "0000") "Indonesia" else ""
+  dname <- domain_name %||% .bps_resolve_domain_name(domain, api_key = api_key, use_cache = use_cache)
   bps_parse_static(
     payload,
     domain_code = as.character(domain),

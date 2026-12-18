@@ -32,3 +32,9 @@ A `tibble` of available `th_id` and calendar year labels.
 \description{
 List available years (`th_id`) for a BPS dynamic variable
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+bps_years("0000", 195)
+}
+}

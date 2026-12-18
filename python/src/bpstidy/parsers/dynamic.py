@@ -125,6 +125,15 @@ def parse_dynamic_table(
                             }
                         )
 
+    warnings: list[str] = []
+    if not records:
+        warnings.append("Tidak ada nilai yang cocok dengan kombinasi vervar/tahun yang diminta.")
+    elif len(records) < len(datacontent):
+        warnings.append(
+            f"{len(datacontent) - len(records)} nilai di datacontent tidak terpetakan ke "
+            "metadata vervar/turvar/tahun; cek apakah format respons BPS berubah."
+        )
+
     citation = build_citation(
         title=title,
         source_id=primary_var_id,
@@ -143,6 +152,7 @@ def parse_dynamic_table(
             citation=citation,
             columns=wide_cols,
             table_format="wide",
+            warnings=warnings,
         )
 
     return TableResult(
@@ -150,4 +160,5 @@ def parse_dynamic_table(
         citation=citation,
         columns=list(TIDY_COLUMNS),
         table_format="long",
+        warnings=warnings,
     )

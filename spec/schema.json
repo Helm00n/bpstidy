@@ -18,7 +18,8 @@
   "flag_rules": {
     "*": "sementara",
     "**": "sangat_sementara",
-    "***": "diperbaiki",
+    "***": "sangat_sangat_sementara",
+    "*)": "sementara (gaya catatan kaki, juga **) dan ***))",
     "r": "diperbaiki",
     "e": "estimasi"
   },

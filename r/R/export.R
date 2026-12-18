@@ -2,15 +2,27 @@
 
 #' Export a tidy BPS tibble to UTF-8 CSV
 #'
+#' Writes a UTF-8 CSV with a byte order mark so Excel on Windows opens it correctly.
+#'
 #' @param tbl A tibble returned by [bps_dynamic()], [bps_static()],
 #'   [bps_parse_dynamic()], or [bps_parse_static()].
 #' @param path Output `.csv` file path.
 #' @return Invisibly returns `path`.
 #' @export
+#' @examples
+#' payload <- jsonlite::fromJSON(
+#'   system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+#'   simplifyVector = FALSE
+#' )
+#' tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+#' bps_export_csv(tbl, tempfile(fileext = ".csv"))
 bps_export_csv <- function(tbl, path) {
   dir_path <- dirname(path)
   if (!dir.exists(dir_path)) dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
-  utils::write.csv(tbl, file = path, row.names = FALSE, na = "", fileEncoding = "UTF-8")
+  writeBin(as.raw(c(0xef, 0xbb, 0xbf)), path) # BOM agar Excel Windows membaca UTF-8 dengan benar
+  con <- file(path, open = "a", encoding = "UTF-8")
+  on.exit(close(con), add = TRUE)
+  utils::write.csv(as.data.frame(tbl), file = con, row.names = FALSE, na = "")
   invisible(path)
 }
 
@@ -24,6 +36,13 @@ bps_export_csv <- function(tbl, path) {
 #' @param path Output `.xlsx` file path.
 #' @return Invisibly returns `path`.
 #' @export
+#' @examples
+#' payload <- jsonlite::fromJSON(
+#'   system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+#'   simplifyVector = FALSE
+#' )
+#' tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+#' bps_export_xlsx(tbl, tempfile(fileext = ".xlsx"))
 bps_export_xlsx <- function(tbl, path) {
   dir_path <- dirname(path)
   if (!dir.exists(dir_path)) dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)

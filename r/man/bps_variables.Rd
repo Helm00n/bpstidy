@@ -35,3 +35,10 @@ A `tibble` of BPS variables.
 \description{
 Search or list BPS statistical variables
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+vars <- bps_variables("0000", keyword = "kemiskinan", max_pages = 1)
+head(vars)
+}
+}

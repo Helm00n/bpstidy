@@ -38,3 +38,11 @@ A `tibble` with `citation` and `warnings` attributes.
 \description{
 Parse a BPS static HTML table (`view/model/statictable`) JSON payload
 }
+\examples{
+payload <- jsonlite::fromJSON(
+  system.file("extdata", "fixtures", "static_html_table.json", package = "bpstidy"),
+  simplifyVector = FALSE
+)
+tbl <- bps_parse_static(payload, "0000", "Indonesia")
+head(tbl)
+}

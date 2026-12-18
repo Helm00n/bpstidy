@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
@@ -14,16 +14,23 @@ if TYPE_CHECKING:
     from bpstidy.models import TableResult
 
 
+def _disable_formulas(ws: Any) -> None:
+    """Teks dari BPS yang diawali `=` tetap teks, bukan formula Excel (cegah formula injection)."""
+    for row in ws.iter_rows():
+        for cell in row:
+            if cell.data_type == "f":
+                cell.data_type = "s"
+
+
 def export_csv(result: TableResult, path: Path) -> Path:
-    """Tulis tabel ke CSV UTF-8 dengan nilai None sebagai sel kosong."""
+    """Tulis tabel ke CSV UTF-8 (dengan BOM agar Excel Windows membaca benar); None jadi sel kosong."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8", newline="") as fh:
+    with path.open("w", encoding="utf-8-sig", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=result.columns, extrasaction="ignore")
         writer.writeheader()
         for row in result.records:
             formatted = {
-                col: ("" if row.get(col) is None else row.get(col))
-                for col in result.columns
+                col: ("" if row.get(col) is None else row.get(col)) for col in result.columns
             }
             writer.writerow(formatted)
     return path
@@ -55,6 +62,8 @@ def export_xlsx(result: TableResult, path: Path) -> Path:
     if result.warnings:
         ws_meta.append(["Peringatan", "; ".join(result.warnings)])
     _autofit_columns(ws_meta, max_width=90)
+    _disable_formulas(ws_data)
+    _disable_formulas(ws_meta)
 
     wb.save(path)
     return path
@@ -64,4 +73,6 @@ def _autofit_columns(ws: object, *, max_width: int = 45) -> None:
     for col_cells in ws.columns:
         col_idx = col_cells[0].column
         longest = max((len(str(c.value or "")) for c in col_cells), default=8)
-        ws.column_dimensions[get_column_letter(col_idx)].width = min(max(longest + 2, 10), max_width)
+        ws.column_dimensions[get_column_letter(col_idx)].width = min(
+            max(longest + 2, 10), max_width
+        )

@@ -29,6 +29,13 @@
 #' @param tbl A tidy tibble produced by [bps_parse_dynamic()] or [bps_parse_static()].
 #' @return A wide `tibble` with preserved `citation` and `warnings` attributes.
 #' @export
+#' @examples
+#' payload <- jsonlite::fromJSON(
+#'   system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+#'   simplifyVector = FALSE
+#' )
+#' tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+#' bps_pivot_wide(tbl)
 bps_pivot_wide <- function(tbl) {
   index_cols <- c("domain_code", "domain_name", "var_id", "var_label", "vervar", "turvar", "unit")
   if (nrow(tbl) == 0L) {
@@ -75,6 +82,14 @@ bps_pivot_wide <- function(tbl) {
 #' @param accessed_on Access date (`Date`). Defaults to `Sys.Date()`.
 #' @return A `tibble` with `citation` and `warnings` attributes.
 #' @export
+#' @examples
+#' payload <- jsonlite::fromJSON(
+#'   system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+#'   simplifyVector = FALSE
+#' )
+#' tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+#' head(tbl)
+#' attr(tbl, "citation")$apa7
 bps_parse_dynamic <- function(
   payload,
   domain_code,
@@ -197,7 +212,19 @@ bps_parse_dynamic <- function(
     methodology_note = methodology_note,
     accessed_on = accessed_on
   )
-  attr(tbl, "warnings") <- character(0)
+  warns <- character(0)
+  if (idx == 0L) {
+    warns <- "Tidak ada nilai yang cocok dengan kombinasi vervar/tahun yang diminta."
+  } else if (idx < length(datacontent)) {
+    warns <- sprintf(
+      paste0(
+        "%d nilai di datacontent tidak terpetakan ke metadata vervar/turvar/tahun; ",
+        "cek apakah format respons BPS berubah."
+      ),
+      length(datacontent) - idx
+    )
+  }
+  attr(tbl, "warnings") <- warns
 
   if (identical(format, "wide")) {
     return(bps_pivot_wide(tbl))
@@ -205,10 +232,12 @@ bps_parse_dynamic <- function(
   tbl
 }
 
+.bps_max_span <- 1000L # cegah ledakan memori dari rowspan/colspan rusak
+
 .safe_span <- function(attr_val) {
   if (is.na(attr_val) || !nzchar(attr_val)) return(1L)
   v <- suppressWarnings(as.integer(attr_val))
-  if (is.na(v) || v < 1L) 1L else v
+  if (is.na(v) || v < 1L) 1L else min(v, .bps_max_span)
 }
 
 .is_value_like <- function(cell) {
@@ -395,6 +424,13 @@ bps_parse_dynamic <- function(
 #' @param accessed_on Access date (`Date`). Defaults to `Sys.Date()`.
 #' @return A `tibble` with `citation` and `warnings` attributes.
 #' @export
+#' @examples
+#' payload <- jsonlite::fromJSON(
+#'   system.file("extdata", "fixtures", "static_html_table.json", package = "bpstidy"),
+#'   simplifyVector = FALSE
+#' )
+#' tbl <- bps_parse_static(payload, "0000", "Indonesia")
+#' head(tbl)
 bps_parse_static <- function(
   payload,
   domain_code,
@@ -456,14 +492,24 @@ bps_parse_static <- function(
   }
 
   n_cols <- length(headers[[1]])
+  value_cells <- unlist(lapply(body, function(r) r[2:n_cols]), use.names = FALSE)
+  table_locale <- .infer_number_locale(value_cells, default = locale)
+  warns <- character(0)
+  if (!identical(table_locale, locale)) {
+    warns <- sprintf(
+      "Format angka tabel terdeteksi '%s' (berbeda dari lang='%s'); nilai dibaca dengan konvensi '%s'.",
+      table_locale, locale, table_locale
+    )
+  }
   rows_out <- list()
   for (row in body) {
     vervar <- trimws(row[[1]])
     if (!nzchar(vervar)) next
+    if (!any(nzchar(trimws(row[2:n_cols])))) next # baris judul kelompok tanpa nilai
     for (c_idx in 2:n_cols) {
       hp <- .split_header_parts(headers, c_idx)
       if (!nzchar(hp$turvar) && !nzchar(hp$year) && !nzchar(trimws(row[[c_idx]]))) next
-      cl <- bps_clean_value(row[[c_idx]], locale = locale)
+      cl <- bps_clean_value(row[[c_idx]], locale = table_locale)
       rows_out[[length(rows_out) + 1L]] <- list(
         domain_code = as.character(domain_code),
         domain_name = domain_name,
@@ -494,7 +540,7 @@ bps_parse_static <- function(
     flag = vapply(rows_out, `[[`, character(1), "flag")
   )
   attr(tbl, "citation") <- cit
-  attr(tbl, "warnings") <- character(0)
+  attr(tbl, "warnings") <- warns
 
   if (identical(format, "wide")) {
     return(bps_pivot_wide(tbl))

@@ -32,3 +32,10 @@ A `tibble` of BPS static tables metadata.
 \description{
 Search or list BPS static tables for a domain
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+tabs <- bps_static_tables("0000", keyword = "penduduk", max_pages = 1)
+head(tabs)
+}
+}

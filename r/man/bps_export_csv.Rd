@@ -16,5 +16,13 @@ bps_export_csv(tbl, path)
 Invisibly returns `path`.
 }
 \description{
-Export a tidy BPS tibble to UTF-8 CSV
+Writes a UTF-8 CSV with a byte order mark so Excel on Windows opens it correctly.
+}
+\examples{
+payload <- jsonlite::fromJSON(
+  system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+  simplifyVector = FALSE
+)
+tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+bps_export_csv(tbl, tempfile(fileext = ".csv"))
 }

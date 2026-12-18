@@ -17,7 +17,7 @@
 - **Resolusi tahun kalender otomatis:** Tidak perlu menghafal kode internal `th_id` BPS (`124`, `125`) — cukup tulis `years="2023:2025"` atau kosongkan untuk menarik semua tahun tersedia.
 - **Siap Excel, SPSS, dan Minitab:** Export `.xlsx` 2 sheet (`Data` tanpa *merged cells* + `Metadata_Sitasi` berisi atribusi BPS, APA 7, dan catatan metodologi BPS) dan `.csv` UTF-8.
 - **Aman terhadap ToS BPS:** `BPS_API_KEY` hanya dibaca dari environment variable atau argumen runtime (disensor otomatis di log/error), dilengkapi rate-limiter (default 2 req/detik), retry/backoff, dan local SQLite disk cache (TTL 24 jam).
-- **Paritas 100% Python & R:** Kedua bahasa diuji terhadap *golden fixtures* yang sama (`spec/fixtures/`).
+- **Paritas Python & R:** Kedua bahasa diuji di CI terhadap *golden fixtures* yang sama (`spec/fixtures/`, termasuk respons asli BPS) sehingga output tidy, nilai, dan `flag` konsisten untuk kasus yang tercakup fixture.
 
 ## Instalasi
 
@@ -88,7 +88,7 @@ Instal `bpstidy` lewat `pip install bpstidy`, set `BPS_API_KEY`, lalu jalankan `
 Ya. Server `webapi.bps.go.id` mewajibkan token valid pada setiap request, dan ketentuan BPS melarang token pribadi dibagikan/di-hardcode untuk pihak ketiga. Pendaftaran API Key di `https://webapi.bps.go.id/developer/` gratis dan cepat.
 
 ### Apa perbedaan `bpstidy` dengan wrapper BPS lain (`stadata` / `bpsr`)?
-`bpstidy` berfokus pada kesiapan riset statistik lintas bahasa: menyediakan parser *long/tidy* + *wide* yang identik di Python dan R, normalisasi simbol statistik BPS (`*`, `**`, `-`, angka ribuan spasi/titik) ke kolom `flag`, resolusi tahun kalender otomatis tanpa menghafal `th_id`, CLI export 1 perintah, serta generator sitasi APA 7 & catatan metodologi BPS otomatis.
+`bpstidy` berfokus pada kesiapan riset statistik lintas bahasa: menyediakan parser *long/tidy* + *wide* yang diuji setara di Python dan R, normalisasi simbol statistik BPS (`*`, `**`, `-`, angka ribuan spasi/titik) ke kolom `flag`, resolusi tahun kalender otomatis tanpa menghafal `th_id`, CLI export 1 perintah, serta generator sitasi APA 7 & catatan metodologi BPS otomatis.
 
 ### Apakah `bpstidy` bisa dipakai di Google Colab?
 Ya. Jalankan `!pip install bpstidy`, simpan token di menu **Secrets** Colab (`userdata.get("BPS_API_KEY")`), lalu panggil `res.to_dataframe()` (pandas sudah bawaan di Colab) atau `res.to_xlsx(...)`.

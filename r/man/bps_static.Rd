@@ -38,3 +38,10 @@ A `tibble` with `citation` and `warnings` attributes.
 \description{
 Fetch and parse a BPS static HTML table into a tidy or wide tibble
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+tbl <- bps_static("0000", 2264)
+head(tbl)
+}
+}

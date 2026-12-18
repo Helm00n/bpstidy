@@ -5,6 +5,8 @@
   "t.a", "t.a.", "tidak tersedia", "..."
 )
 
+.bps_star_flags <- c("sementara", "sangat_sementara", "sangat_sangat_sementara")
+
 .normalize_number_string <- function(text, locale = "ind") {
   cleaned <- gsub("[\u00a0 ]+", "", text)
   has_dot <- grepl("\\.", cleaned)
@@ -45,7 +47,7 @@
 #'
 #' Normalizes Indonesian and English number strings, maps missing tokens
 #' (`-`, `NA`, `n/a`, empty) to `NA_real_`, and extracts statistical note
-#' markers (`*`, `**`, `***`, `r`, `e`) into a standardized `flag`.
+#' markers (`*`, `**`, `***`, footnote style `*)`, `r`, `e`) into a standardized `flag`.
 #'
 #' @param raw Raw scalar value from a BPS JSON or HTML table cell.
 #' @param locale Locale hint (`"ind"` or `"eng"`). Defaults to `"ind"`.
@@ -77,17 +79,10 @@ bps_clean_value <- function(raw, locale = "ind") {
   }
 
   flag <- ""
-  markers <- list(
-    c("***", "diperbaiki"),
-    c("**", "sangat_sementara"),
-    c("*", "sementara")
-  )
-  for (m in markers) {
-    if (endsWith(text, m[[1]])) {
-      flag <- m[[2]]
-      text <- trimws(substr(text, 1L, nchar(text) - nchar(m[[1]])))
-      break
-    }
+  star <- regmatches(text, regexec("^(.*?)\\s*(\\*{1,3})\\s*\\)?$", text, perl = TRUE))[[1]]
+  if (length(star) == 3L) {
+    flag <- .bps_star_flags[[nchar(star[[3]])]]
+    text <- trimws(star[[2]])
   }
 
   if (!nzchar(flag)) {
@@ -104,10 +99,45 @@ bps_clean_value <- function(raw, locale = "ind") {
   }
 
   normalized <- .normalize_number_string(text, locale = locale)
-  parsed <- suppressWarnings(as.numeric(normalized))
+  parsed <- if (grepl("^[+-]?([0-9]+\\.?[0-9]*|\\.[0-9]+)$", normalized)) {
+    as.numeric(normalized)
+  } else {
+    NA_real_
+  }
   if (is.na(parsed)) {
     return(list(value = NA_real_, flag = if (nzchar(flag)) flag else paste0("non_numerik:", text)))
   }
 
   list(value = parsed, flag = flag)
+}
+
+.infer_number_locale <- function(cells, default = "ind") {
+  id_votes <- 0L
+  en_votes <- 0L
+  for (cell in cells) {
+    txt <- gsub("[^0-9.,]", "", as.character(cell))
+    if (!grepl("^[0-9][0-9.,]*[0-9]$", txt)) next
+    has_dot <- grepl(".", txt, fixed = TRUE)
+    has_comma <- grepl(",", txt, fixed = TRUE)
+    if (has_dot && has_comma) {
+      last_dot <- max(gregexpr(".", txt, fixed = TRUE)[[1]])
+      last_comma <- max(gregexpr(",", txt, fixed = TRUE)[[1]])
+      if (last_comma > last_dot) id_votes <- id_votes + 1L else en_votes <- en_votes + 1L
+    } else if (has_comma) {
+      if (grepl("^\\d{1,3}(?:,\\d{3}){2,}$", txt, perl = TRUE)) {
+        en_votes <- en_votes + 1L
+      } else if (nchar(sub("^.*,", "", txt)) != 3L) {
+        id_votes <- id_votes + 1L
+      }
+    } else if (has_dot) {
+      if (grepl("^\\d{1,3}(?:\\.\\d{3}){2,}$", txt, perl = TRUE)) {
+        id_votes <- id_votes + 1L
+      } else if (nchar(sub("^.*\\.", "", txt)) != 3L) {
+        en_votes <- en_votes + 1L
+      }
+    }
+  }
+  if (id_votes > en_votes) return("ind")
+  if (en_votes > id_votes) return("eng")
+  default
 }

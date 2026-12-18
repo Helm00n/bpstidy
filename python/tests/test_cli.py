@@ -18,9 +18,13 @@ def _mock_client(tmp_path: Path) -> BPSClient:
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if "/domain/type/" in url:
-            return httpx.Response(200, json=json.loads((FIXTURES / "domains.json").read_text("utf-8")))
+            return httpx.Response(
+                200, json=json.loads((FIXTURES / "domains.json").read_text("utf-8"))
+            )
         if "/model/var/" in url:
-            return httpx.Response(200, json=json.loads((FIXTURES / "variables.json").read_text("utf-8")))
+            return httpx.Response(
+                200, json=json.loads((FIXTURES / "variables.json").read_text("utf-8"))
+            )
         if "/model/th/" in url:
             return httpx.Response(
                 200,
@@ -34,9 +38,13 @@ def _mock_client(tmp_path: Path) -> BPSClient:
                 },
             )
         if "/model/data/" in url and "/th/" in url:
-            return httpx.Response(200, json=json.loads((FIXTURES / "dynamic_annual.json").read_text("utf-8")))
+            return httpx.Response(
+                200, json=json.loads((FIXTURES / "dynamic_annual.json").read_text("utf-8"))
+            )
         if "/model/statictable/" in url:
-            return httpx.Response(200, json=json.loads((FIXTURES / "static_html_table.json").read_text("utf-8")))
+            return httpx.Response(
+                200, json=json.loads((FIXTURES / "static_html_table.json").read_text("utf-8"))
+            )
         return httpx.Response(404, json={"status": "Error"})
 
     return BPSClient(
@@ -61,7 +69,17 @@ def test_cli_domains_search_fetch_static(tmp_path: Path, capsys: object) -> None
     xlsx_out = tmp_path / "kemiskinan.xlsx"
     assert (
         run_cli(
-            ["fetch", "--domain", "0000", "--var", "1953", "--format", "long", "--out", str(xlsx_out)],
+            [
+                "fetch",
+                "--domain",
+                "0000",
+                "--var",
+                "1953",
+                "--format",
+                "long",
+                "--out",
+                str(xlsx_out),
+            ],
             client=client,
         )
         == 0

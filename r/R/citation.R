@@ -35,7 +35,8 @@ bps_build_citation <- function(
   month_num <- as.integer(format(access_dt, "%m"))
   year_num <- format(access_dt, "%Y")
   indo_date <- paste(day_num, .bps_bulan_id[[month_num]], year_num)
-  pub_yr <- if (!is.null(published_year) && nzchar(published_year)) published_year else year_num
+  # APA 7: tahun terbit tidak diketahui ditulis (t.t.) = tanpa tahun, bukan tahun akses.
+  pub_yr <- if (!is.null(published_year) && nzchar(published_year)) published_year else "t.t."
 
   wilayah <- if (nzchar(domain_name) && tolower(domain_name) != "indonesia") {
     paste0(" ", domain_name)

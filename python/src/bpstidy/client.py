@@ -17,6 +17,40 @@ from bpstidy.models import TableResult
 BASE_URL = "https://webapi.bps.go.id/v1/api"
 _KEY_SEGMENT_RE = re.compile(r"(/key/)([^/?#]+)")
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+_MAX_RETRY_AFTER = 60.0
+_SEGMENT_RULES: dict[str, re.Pattern[str]] = {
+    "domain": re.compile(r"\d{4}"),
+    "var_id": re.compile(r"\d+"),
+    "table_id": re.compile(r"[A-Za-z0-9=_-]+"),
+    "subject_id": re.compile(r"\d+"),
+    "th": re.compile(r"[\d:;,]+"),
+    "vervar": re.compile(r"[\d:;,]+"),
+    "turvar": re.compile(r"[\d:;,]+"),
+    "turtahun": re.compile(r"[\d:;,]+"),
+    "domain_type": re.compile(r"all|prov|kab|kabbyprov"),
+}
+
+
+def _check_segment(name: str, value: object) -> str:
+    """Validasi segmen URL agar input salah tidak mengubah endpoint (mis. `../`)."""
+    text = str(value).strip()
+    if not _SEGMENT_RULES[name].fullmatch(text):
+        raise ValueError(f"Parameter {name}={value!r} tidak valid untuk Web API BPS.")
+    return text
+
+
+def format_domain_label(domain_id: str, domain_name: str, domain_url: str = "") -> str:
+    """Nama wilayah resmi untuk sitasi: `Provinsi X`, `Kabupaten X`, `Kota X`."""
+    name = domain_name.strip()
+    if domain_id == "0000":
+        return "Indonesia"
+    if not name:
+        return ""
+    if domain_id.endswith("00"):
+        return f"Provinsi {name}"
+    if "kota.bps.go.id" in domain_url.lower():
+        return f"Kota {name}"
+    return f"Kabupaten {name}"
 
 
 class BPSAuthError(ValueError):
@@ -73,7 +107,9 @@ class BPSClient:
         self._client = http_client or httpx.Client(timeout=timeout)
 
         default_cache = Path.home() / ".cache" / "bpstidy"
-        self._cache = DiskCache(Path(cache_dir) if cache_dir else default_cache, ttl_seconds=cache_ttl)
+        self._cache = DiskCache(
+            Path(cache_dir) if cache_dir else default_cache, ttl_seconds=cache_ttl
+        )
 
     def close(self) -> None:
         if self._owns_client:
@@ -93,7 +129,9 @@ class BPSClient:
         if elapsed < min_interval:
             time.sleep(min_interval - elapsed)
 
-    def _request_json(self, path_without_key: str, *, use_cache: bool | None = None) -> dict[str, Any]:
+    def _request_json(
+        self, path_without_key: str, *, use_cache: bool | None = None
+    ) -> dict[str, Any]:
         cache_enabled = self.use_cache if use_cache is None else use_cache
         clean_path = path_without_key.strip("/")
         cache_key = f"{BASE_URL}/{clean_path}"
@@ -121,7 +159,7 @@ class BPSClient:
                 ) from exc
 
             if resp.status_code in _RETRYABLE_STATUS and attempt < self.max_retries:
-                time.sleep(self.backoff_base * (2**attempt))
+                time.sleep(self._retry_delay(resp, attempt))
                 continue
 
             if resp.status_code >= 400:
@@ -150,6 +188,14 @@ class BPSClient:
             f"Permintaan gagal setelah {self.max_retries + 1} percobaan: "
             f"{mask_secret(str(last_exc), self._api_key)}"
         )
+
+    def _retry_delay(self, resp: httpx.Response, attempt: int) -> float:
+        """Hormati header `Retry-After` (detik) bila ada, selain itu exponential backoff."""
+        retry_after = resp.headers.get("Retry-After", "")
+        try:
+            return min(max(float(retry_after), 0.0), _MAX_RETRY_AFTER)
+        except ValueError:
+            return self.backoff_base * (2**attempt)
 
     def _collect_paginated(
         self,
@@ -187,9 +233,14 @@ class BPSClient:
         use_cache: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Ambil daftar domain wilayah BPS (`all`, `prov`, `kab`, `kabbyprov`)."""
+        domain_type = _check_segment("domain_type", domain_type)
         payload = self._request_json(f"domain/type/{domain_type}", use_cache=use_cache)
         data = payload.get("data")
-        items = data[1] if isinstance(data, list) and len(data) >= 2 and isinstance(data[1], list) else []
+        items = (
+            data[1]
+            if isinstance(data, list) and len(data) >= 2 and isinstance(data[1], list)
+            else []
+        )
         if query:
             needle = query.lower()
             items = [
@@ -208,6 +259,7 @@ class BPSClient:
         use_cache: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Ambil daftar subjek statistik pada domain tertentu."""
+        domain = _check_segment("domain", domain)
         return self._collect_paginated(
             f"list/model/subject/lang/{self.lang}/domain/{domain}/page/{{page}}",
             max_pages=max_pages,
@@ -224,9 +276,10 @@ class BPSClient:
         use_cache: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Ambil daftar variabel statistik (opsional filter subject/keyword)."""
+        domain = _check_segment("domain", domain)
         segments = [f"list/model/var/lang/{self.lang}/domain/{domain}"]
         if subject_id is not None:
-            segments.append(f"subject/{subject_id}")
+            segments.append(f"subject/{_check_segment('subject_id', subject_id)}")
         if keyword:
             segments.append(f"keyword/{quote(keyword.strip())}")
         segments.append("page/{page}")
@@ -241,6 +294,7 @@ class BPSClient:
         use_cache: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Ambil katalog static table pada domain tertentu."""
+        domain = _check_segment("domain", domain)
         segments = [f"list/model/statictable/lang/{self.lang}/domain/{domain}"]
         if keyword:
             segments.append(f"keyword/{quote(keyword.strip())}")
@@ -256,6 +310,8 @@ class BPSClient:
         use_cache: bool | None = None,
     ) -> list[dict[str, Any]]:
         """Ambil daftar tahun (`th_id`, `th`/`tahun`) yang tersedia untuk variabel tertentu."""
+        domain = _check_segment("domain", domain)
+        var_id = _check_segment("var_id", var_id)
         return self._collect_paginated(
             f"list/model/th/lang/{self.lang}/domain/{domain}/var/{var_id}/page/{{page}}",
             max_pages=max_pages,
@@ -273,7 +329,7 @@ class BPSClient:
     ) -> str:
         """Resolusi parameter wajib `th` BPS dari `th`, `years` kalender, atau auto-lookup."""
         if th is not None and str(th).strip():
-            return str(th).strip()
+            return _check_segment("th", th)
 
         available = self.list_years(domain, var_id, use_cache=use_cache)
         if not available:
@@ -324,6 +380,8 @@ class BPSClient:
         """
         from bpstidy.parsers.dynamic import parse_dynamic_table
 
+        domain = _check_segment("domain", domain)
+        var_id = _check_segment("var_id", var_id)
         resolved_th = self._resolve_th_param(
             domain,
             var_id,
@@ -337,11 +395,11 @@ class BPSClient:
             f"th/{resolved_th}",
         ]
         if vervar is not None:
-            segments.append(f"vervar/{vervar}")
+            segments.append(f"vervar/{_check_segment('vervar', vervar)}")
         if turvar is not None:
-            segments.append(f"turvar/{turvar}")
+            segments.append(f"turvar/{_check_segment('turvar', turvar)}")
         if turtahun is not None:
-            segments.append(f"turtahun/{turtahun}")
+            segments.append(f"turtahun/{_check_segment('turtahun', turtahun)}")
 
         path = "/".join(segments)
         payload = self._request_json(path, use_cache=use_cache)
@@ -351,6 +409,7 @@ class BPSClient:
             domain_name=domain_name or self._resolve_domain_name(str(domain)),
             source_url=f"{BASE_URL}/{path}",
             table_format=table_format,
+            locale=self.lang,
         )
 
     def get_static_table(
@@ -366,6 +425,8 @@ class BPSClient:
         """Ambil dan parse static table HTML BPS ke format tidy/wide atau raw fallback."""
         from bpstidy.parsers.static import parse_static_table
 
+        domain = _check_segment("domain", domain)
+        table_id = _check_segment("table_id", table_id)
         path = f"view/model/statictable/lang/{self.lang}/domain/{domain}/id/{table_id}"
         payload = self._request_json(path, use_cache=use_cache)
         return parse_static_table(
@@ -375,13 +436,23 @@ class BPSClient:
             source_url=f"{BASE_URL}/{path}",
             table_format=table_format,
             raw=raw,
+            locale=self.lang,
         )
 
-    @staticmethod
-    def _resolve_domain_name(domain_code: str) -> str:
-        # shortcut: default domain label for common national code without extra API call;
-        # upgrade to domain-catalog lookup cache if user requests automatic regional resolution.
-        return "Indonesia" if domain_code == "0000" else ""
+    def _resolve_domain_name(self, domain_code: str) -> str:
+        """Nama wilayah resmi dari katalog domain BPS (di-cache) untuk sitasi yang benar."""
+        if domain_code == "0000":
+            return "Indonesia"
+        try:
+            domains = self.list_domains("all")
+        except BPSAPIError:
+            return ""
+        for row in domains:
+            if str(row.get("domain_id", "")) == domain_code:
+                return format_domain_label(
+                    domain_code, str(row.get("domain_name", "")), str(row.get("domain_url", ""))
+                )
+        return ""
 
 
 def _expand_year_spec(years: int | str | list[int | str]) -> list[str]:

@@ -9,10 +9,11 @@ from html.parser import HTMLParser
 from typing import Any
 
 from bpstidy.citation import build_citation
-from bpstidy.cleaner import MISSING_TOKENS, clean_value
+from bpstidy.cleaner import MISSING_TOKENS, clean_value, infer_number_locale
 from bpstidy.models import TIDY_COLUMNS, TableResult
 from bpstidy.parsers.dynamic import pivot_to_wide
 
+_MAX_SPAN = 1000  # cegah ledakan memori dari rowspan/colspan rusak
 _YEAR_RE = re.compile(r"\b(19\d{2}|20\d{2})\b")
 _FOOTNOTE_PREFIXES = ("keterangan", "catatan", "sumber", "note", "source")
 
@@ -133,7 +134,7 @@ class _HTMLTableExtractor(HTMLParser):
 def _safe_span(raw: str | None) -> int:
     try:
         val = int(raw or 1)
-        return max(1, val)
+        return min(max(1, val), _MAX_SPAN)
     except ValueError:
         return 1
 
@@ -281,16 +282,26 @@ def parse_static_table(
         )
 
     n_cols = len(header_rows[0])
+    warnings = []
+    value_cells = [cell for row in body_rows for cell in row[1:n_cols]]
+    table_locale = infer_number_locale(value_cells, default=locale)
+    if table_locale != locale:
+        warnings.append(
+            f"Format angka tabel terdeteksi '{table_locale}' (berbeda dari lang='{locale}'); "
+            f"nilai dibaca dengan konvensi '{table_locale}'."
+        )
     records: list[dict[str, Any]] = []
     for row in body_rows:
         vervar = row[0].strip()
         if not vervar:
             continue
+        if not any(cell.strip() for cell in row[1:n_cols]):
+            continue  # baris judul kelompok (mis. "JAWA") tanpa nilai
         for c_idx in range(1, n_cols):
             turvar, year = _split_header_parts(header_rows, c_idx)
             if not turvar and not year and not row[c_idx].strip():
                 continue
-            clean_val, flag = clean_value(row[c_idx], locale=locale)
+            clean_val, flag = clean_value(row[c_idx], locale=table_locale)
             records.append(
                 {
                     "domain_code": str(domain_code),
@@ -314,6 +325,7 @@ def parse_static_table(
             citation=citation,
             columns=wide_cols,
             table_format="wide",
+            warnings=warnings,
             raw_rows=all_raw_rows,
         )
 
@@ -322,5 +334,6 @@ def parse_static_table(
         citation=citation,
         columns=list(TIDY_COLUMNS),
         table_format="long",
+        warnings=warnings,
         raw_rows=all_raw_rows,
     )

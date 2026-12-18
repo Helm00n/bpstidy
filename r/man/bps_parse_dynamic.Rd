@@ -35,3 +35,12 @@ A `tibble` with `citation` and `warnings` attributes.
 \description{
 Parse a BPS dynamic table (`model/data`) JSON payload into a tidy tibble
 }
+\examples{
+payload <- jsonlite::fromJSON(
+  system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+  simplifyVector = FALSE
+)
+tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+head(tbl)
+attr(tbl, "citation")$apa7
+}

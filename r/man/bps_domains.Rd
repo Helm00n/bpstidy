@@ -21,3 +21,10 @@ A `tibble` of BPS regional domains.
 \description{
 List BPS regional domains
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+prov <- bps_domains("prov", query = "jawa")
+head(prov)
+}
+}

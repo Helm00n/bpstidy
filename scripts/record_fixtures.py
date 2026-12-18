@@ -38,7 +38,9 @@ def fetch_and_save(client: httpx.Client, url: str, out_path: Path, api_key: str)
 def main() -> None:
     parser = argparse.ArgumentParser(description="Rekam golden fixtures asli BPS (tanpa API Key).")
     parser.add_argument("--domain", default="0000", help="Kode domain BPS (default: 0000)")
-    parser.add_argument("--var", dest="var_id", type=int, required=True, help="ID variabel dynamic table")
+    parser.add_argument(
+        "--var", dest="var_id", type=int, required=True, help="ID variabel dynamic table"
+    )
     parser.add_argument("--th", default="", help="Opsional filter ID tahun BPS (mis. 124)")
     parser.add_argument("--static-id", type=int, default=None, help="Opsional ID static table")
     parser.add_argument("--lang", default="ind", choices=["ind", "eng"])
@@ -63,7 +65,9 @@ def main() -> None:
         if not th_value:
             years_payload = json.loads(years_path.read_text(encoding="utf-8"))
             data_block = years_payload.get("data")
-            year_items = data_block[1] if isinstance(data_block, list) and len(data_block) >= 2 else []
+            year_items = (
+                data_block[1] if isinstance(data_block, list) and len(data_block) >= 2 else []
+            )
             picked = [str(item["th_id"]) for item in year_items[:3] if "th_id" in item]
             if not picked:
                 raise SystemExit("Error: Tidak ada th_id tersedia untuk variabel ini.")
