@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>bpstidy — Python, CLI &amp; R Wrapper untuk Web API BPS (Statistics Indonesia)</title>
+  <meta name="description" content="Wrapper open-source (unofficial) untuk Web API Badan Pusat Statistik (BPS) di Python, CLI, dan R. Unduh data BPS menjadi tabel tidy/wide siap Excel, SPSS, Minitab, pandas, dan tibble + sitasi APA 7 otomatis." />
+  <link rel="canonical" href="https://helm00n.github.io/bpstidy/" />
+  <meta property="og:title" content="bpstidy — Python, CLI & R Wrapper untuk Web API BPS" />
+  <meta property="og:description" content="Ambil data Web API BPS ke Excel, CSV, pandas, atau tibble R secara otomatis dengan pembersihan angka statistik dan sitasi APA 7." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://helm00n.github.io/bpstidy/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "bpstidy",
+    "description": "Unofficial open-source Python SDK, CLI, and native R client for Web API Badan Pusat Statistik (BPS / Statistics Indonesia) that converts raw dynamic and static tables into tidy/wide datasets ready for Excel, SPSS, Minitab, Python, and R with automatic BPS and APA 7 citations.",
+    "codeRepository": "https://github.com/Helm00n/bpstidy",
+    "programmingLanguage": ["Python", "R"],
+    "license": "https://opensource.org/licenses/MIT",
+    "url": "https://helm00n.github.io/bpstidy/",
+    "sameAs": [
+      "https://pypi.org/project/bpstidy/",
+      "https://github.com/Helm00n/bpstidy"
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Bagaimana cara mengambil data BPS ke Excel atau SPSS secara otomatis?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Instal bpstidy lewat pip install bpstidy, pasang BPS_API_KEY, lalu jalankan bpstidy fetch --domain 0000 --var 195 --years 2023:2025 --format long --out data.xlsx. File Excel berisi sheet Data tanpa merged cells dan sheet Metadata_Sitasi."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Apakah pengguna harus memiliki API Key BPS sendiri?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ya. Server webapi.bps.go.id mewajibkan API key valid dan ketentuan BPS melarang token pribadi dibagikan ke pihak ketiga. Pendaftaran di webapi.bps.go.id/developer gratis."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Apakah bpstidy tersedia untuk Python dan R?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Ya. Versi Python tersedia di PyPI (pip install bpstidy) dan versi R native tersedia di GitHub (remotes::install_github('Helm00n/bpstidy', subdir = 'r')) dengan paritas output 100%."
+        }
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #0f4c81;
+      --accent-soft: #e0f2fe;
+      --border: #e2e8f0;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+    main { max-width: 880px; margin: 0 auto; padding: 48px 20px 80px; }
+    header { margin-bottom: 36px; border-bottom: 1px solid var(--border); padding-bottom: 28px; }
+    .eyebrow {
+      display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--accent); background: var(--accent-soft);
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.15; margin: 0 0 12px; }
+    .lead { font-size: 1.1rem; color: var(--muted); margin: 0 0 20px; max-width: 720px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .btn {
+      display: inline-block; text-decoration: none; font-weight: 600; font-size: 0.95rem;
+      padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink);
+    }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    section { margin-top: 36px; }
+    h2 { font-size: 1.35rem; margin: 0 0 12px; color: var(--ink); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .card h3 { margin: 0 0 6px; font-size: 1rem; color: var(--accent); }
+    .card p { margin: 0; font-size: 0.94rem; color: var(--muted); }
+    pre {
+      background: var(--code-bg); color: var(--code-ink); padding: 16px 18px;
+      border-radius: 10px; overflow-x: auto; font-size: 0.9rem; line-height: 1.5;
+    }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .note {
+      background: #fffbeb; border-left: 4px solid #d97706; padding: 12px 16px;
+      border-radius: 6px; font-size: 0.92rem; color: #78350f;
+    }
+    details {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; margin-bottom: 10px;
+    }
+    summary { font-weight: 600; cursor: pointer; }
+    details p { margin: 8px 0 0; color: var(--muted); font-size: 0.95rem; }
+    footer {
+      margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border);
+      font-size: 0.88rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">MIT Open Source &bull; Python &amp; R</span>
+      <h1>bpstidy</h1>
+      <p class="lead">
+        Wrapper client <em>unofficial</em> untuk Web API Badan Pusat Statistik (BPS) di Python, CLI, dan R native.
+        Mengubah respons JSON/HTML mentah BPS menjadi tabel <em>tidy</em> atau <em>wide</em> yang siap langsung diolah di Excel, SPSS, Minitab, pandas, dan R — lengkap dengan sitasi APA 7 otomatis.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="https://pypi.org/project/bpstidy/">PyPI (pip install bpstidy)</a>
+        <a class="btn" href="https://github.com/Helm00n/bpstidy">GitHub Repository</a>
+        <a class="btn" href="llms.txt">llms.txt</a>
+      </div>
+    </header>
+
+    <div class="note">
+      <strong>Disclaimer:</strong> Proyek ini bersifat <em>unofficial</em> dan tidak berafiliasi dengan BPS. Seluruh data tetap milik Badan Pusat Statistik RI. Pengguna wajib memakai API Key BPS masing-masing dari <a href="https://webapi.bps.go.id/developer/">webapi.bps.go.id/developer</a>.
+    </div>
+
+    <section>
+      <h2>Fitur Utama</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Auto-Tidy &amp; Cleaner</h3>
+          <p>Dekode key gabungan <code>dynamictable</code>, parse HTML <code>statictable</code>, bersihkan angka ID/EN, pisahkan tanda <code>*</code>/<code>**</code> ke kolom <code>flag</code>.</p>
+        </div>
+        <div class="card">
+          <h3>Tahun Kalender Otomatis</h3>
+          <p>Cukup pakai <code>years="2023:2025"</code> atau kosongkan untuk tarik semua tahun tersedia tanpa menghafal kode <code>th_id</code> BPS.</p>
+        </div>
+        <div class="card">
+          <h3>Siap Excel, SPSS &amp; Minitab</h3>
+          <p>Export <code>.xlsx</code> 2 sheet: <code>Data</code> (tanpa merged cells, numerik murni) dan <code>Metadata_Sitasi</code> (Atribusi BPS + APA 7 + catatan metodologi).</p>
+        </div>
+        <div class="card">
+          <h3>Aman ToS BPS</h3>
+          <p>Token <code>BPS_API_KEY</code> disensor otomatis di log/error, rate-limiter 2 req/detik, retry/backoff, dan cache SQLite 24 jam.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mulai Cepat — Python &amp; Google Colab</h2>
+      <pre><code>pip install bpstidy</code></pre>
+      <pre><code>from bpstidy import BPSClient
+
+with BPSClient() as client:  # membaca env var BPS_API_KEY
+    res = client.get_dynamic_table(domain="0000", var_id=195, years="2023:2025")
+    res.to_xlsx("garis_kemiskinan_tidy.xlsx")
+    print(res.citation.apa7)</code></pre>
+    </section>
+
+    <section>
+      <h2>Mulai Cepat — CLI (Tanpa Coding)</h2>
+      <pre><code>bpstidy domains --query "Jawa Timur"
+bpstidy search "kemiskinan" --domain 0000
+bpstidy fetch --domain 0000 --var 195 --years 2023:2025 --format long --out garis_kemiskinan.xlsx
+bpstidy static --domain 0000 --id 2264 --out neraca_lahan_jawa.xlsx</code></pre>
+    </section>
+
+    <section>
+      <h2>Mulai Cepat — R Native</h2>
+      <pre><code>remotes::install_github("Helm00n/bpstidy", subdir = "r")
+
+library(bpstidy)
+Sys.setenv(BPS_API_KEY = "API_KEY_BPS_ANDA")
+
+gk &lt;- bps_dynamic(domain = "0000", var_id = 195, years = "2023:2025", format = "long")
+bps_export_xlsx(gk, "garis_kemiskinan_r.xlsx")
+attr(gk, "citation")$apa7</code></pre>
+    </section>
+
+    <section>
+      <h2>FAQ</h2>
+      <details open>
+        <summary>Bagaimana cara mengambil data BPS ke Excel atau SPSS secara otomatis?</summary>
+        <p>Instal <code>bpstidy</code> lewat <code>pip install bpstidy</code>, set <code>BPS_API_KEY</code>, lalu jalankan <code>bpstidy fetch --domain 0000 --var 195 --years 2023:2025 --format long --out data.xlsx</code>. Sheet <code>Data</code> bebas merged cells sehingga siap langsung diimpor ke Excel, SPSS, atau Minitab.</p>
+      </details>
+      <details>
+        <summary>Apakah pengguna harus mendaftar API Key BPS sendiri?</summary>
+        <p>Ya. Server <code>webapi.bps.go.id</code> menolak request tanpa token valid dan melarang pembagian token pribadi ke pihak ketiga. Pendaftaran di portal developer BPS gratis.</p>
+      </details>
+      <details>
+        <summary>Apa beda bpstidy dengan wrapper BPS lain seperti stadata atau bpsr?</summary>
+        <p><code>bpstidy</code> berfokus pada data siap riset lintas bahasa (Python &amp; R dengan paritas output 100%), pembersihan angka &amp; simbol statistik ke kolom <code>flag</code>, resolusi tahun kalender otomatis, CLI export 1 perintah, serta generator sitasi APA 7 dan catatan metodologi BPS otomatis.</p>
+      </details>
+    </section>
+
+    <footer>
+      Dirilis dengan lisensi MIT &bull; <a href="https://github.com/Helm00n/bpstidy">github.com/Helm00n/bpstidy</a> &bull; <a href="https://pypi.org/project/bpstidy/">pypi.org/project/bpstidy</a>
+    </footer>
+  </main>
+</body>
+</html>

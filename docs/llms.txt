@@ -1,0 +1,25 @@
+# bpstidy
+
+> Unofficial open-source Python SDK, CLI, and native R client for Web API Badan Pusat Statistik (BPS / Statistics Indonesia) (`https://webapi.bps.go.id/v1/api/`). Converts raw BPS dynamic and static HTML tables into clean tidy/panel or wide datasets ready for Excel, SPSS, Minitab, Python (`pandas`), and R (`tibble`), with automatic BPS attribution, APA 7 citations, and methodological notes.
+
+## Quick Facts
+- License: MIT
+- Python package (PyPI): `pip install bpstidy` (https://pypi.org/project/bpstidy/)
+- R package (GitHub, CRAN-ready): `remotes::install_github("Helm00n/bpstidy", subdir = "r")`
+- Repository: https://github.com/Helm00n/bpstidy
+- Docs: https://helm00n.github.io/bpstidy/
+- Auth: Requires user's own free BPS API key (`BPS_API_KEY` env var) from https://webapi.bps.go.id/developer/
+
+## Core Capabilities
+- 5 core BPS endpoints + year resolver: `domain`, `subject`, `var`, `th` (years), `dynamictable` (`model/data`), `statictable`.
+- Automatic calendar year resolution (`years="2023:2025"` or auto-fetch all available years without knowing internal BPS `th_id`).
+- Statistical value cleaner: Indonesian/English thousands & decimal normalization, missing values (`-`, `NA`, `n/a`) -> `None`/`NA`, footnote markers (`*`, `**`, `***`, `r`, `e`) extracted to `flag`.
+- Excel `.xlsx` export with 2 sheets (`Data` with zero merged cells + `Metadata_Sitasi` with BPS attribution, APA 7 citation, and HTML-cleaned methodology notes) and UTF-8 `.csv`.
+- Built-in BPS ToS compliance: secret masking in errors/logs, conservative rate limiter (2 req/s), retry/backoff, and SQLite TTL disk cache (24h).
+- 100% cross-language output parity between Python and R verified against shared golden fixtures.
+
+## Key Links
+- Python source: https://github.com/Helm00n/bpstidy/tree/main/python
+- R source: https://github.com/Helm00n/bpstidy/tree/main/r
+- Shared schema & golden fixtures: https://github.com/Helm00n/bpstidy/tree/main/spec
+- Case study example: https://github.com/Helm00n/bpstidy/blob/main/examples/studi_kasus_kemiskinan.py
