@@ -1,12 +1,14 @@
 Package: bpstidy
 Title: Unofficial Tidy-Data Client for BPS (Statistics Indonesia) Web API
 Version: 0.2.0
-Authors@R: person("bpstidy", "Contributors", role = c("aut", "cre"), email = "maintainers@example.org")
+Authors@R: person("Helmi Noor Fauzi", role = c("aut", "cre"), email = "helminoorfauzi@gmail.com")
 Description: Fetches BPS Web API v1 statistical datasets (domains, subjects,
     variables, dynamic tables, and static HTML tables) and converts them into
     clean tidy or wide tibbles ready for statistical analysis with automatic
     BPS attribution and APA 7 citations.
 License: MIT + file LICENSE
+URL: https://github.com/Helm00n/bpstidy
+BugReports: https://github.com/Helm00n/bpstidy/issues
 Encoding: UTF-8
 RoxygenNote: 7.3.3
 Imports:

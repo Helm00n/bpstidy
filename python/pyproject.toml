@@ -21,6 +21,11 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 [project.scripts]
 bpstidy = "bpstidy.cli:main"
 
+[project.urls]
+Homepage = "https://github.com/Helm00n/bpstidy"
+Repository = "https://github.com/Helm00n/bpstidy"
+Issues = "https://github.com/Helm00n/bpstidy/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
