@@ -1,0 +1,34 @@
+{
+  "status": "OK",
+  "data-availability": "available",
+  "last_update": "2025-07-15 11:00:00",
+  "subject": [{"val": 23, "label": "Kemiskinan dan Ketimpangan"}],
+  "var": [
+    {
+      "val": 1953,
+      "label": "Persentase Penduduk Miskin",
+      "unit": "Persen",
+      "subj": "Kemiskinan dan Ketimpangan",
+      "def": "",
+      "decimal": "2",
+      "note": "Sumber: Susenas BPS"
+    }
+  ],
+  "turvar": [{"val": 0, "label": "Tidak Ada"}],
+  "labelvervar": "Provinsi",
+  "vervar": [
+    {"val": 31, "label": "DKI Jakarta"},
+    {"val": 35, "label": "Jawa Timur"}
+  ],
+  "tahun": [
+    {"val": 124, "label": "2024"},
+    {"val": 125, "label": "2025"}
+  ],
+  "turtahun": [{"val": 0, "label": "Tahun"}],
+  "datacontent": {
+    "31195301240": 4.3,
+    "31195301250": "4,15",
+    "35195301240": 9.79,
+    "35195301250": "-"
+  }
+}

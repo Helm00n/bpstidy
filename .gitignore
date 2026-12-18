@@ -1,0 +1,31 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local cache & generated outputs
+.bpstidy_cache/
+*.sqlite3
+*.db
+test_*.xlsx
+test_*.csv
+output_studi_kasus/
+*.tar.gz
+
+# R (Fase 2)
+.Rhistory
+.RData
+.Rproj.user/
+*.Rcheck/

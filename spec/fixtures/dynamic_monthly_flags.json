@@ -1,0 +1,38 @@
+{
+  "status": "OK",
+  "data-availability": "available",
+  "last_update": "2025-03-03 10:00:00",
+  "subject": [{"val": 3, "label": "Inflasi"}],
+  "var": [
+    {
+      "val": 2045,
+      "label": "Garis Kemiskinan",
+      "unit": "Rupiah/Kapita/Bulan",
+      "subj": "Kemiskinan dan Ketimpangan",
+      "def": "",
+      "decimal": "0",
+      "note": "* angka sementara; ** angka sangat sementara"
+    }
+  ],
+  "turvar": [
+    {"val": 10, "label": "Perkotaan"},
+    {"val": 20, "label": "Perdesaan"}
+  ],
+  "labelvervar": "Kabupaten/Kota",
+  "vervar": [
+    {"val": 3578, "label": "Kota Surabaya"}
+  ],
+  "tahun": [
+    {"val": 125, "label": "2025"}
+  ],
+  "turtahun": [
+    {"val": 1, "label": "Januari"},
+    {"val": 2, "label": "Februari"}
+  ],
+  "datacontent": {
+    "35782045101251": "625.400,50*",
+    "35782045101252": "630.100,00**",
+    "35782045201251": "512.000",
+    "35782045201252": "n/a"
+  }
+}

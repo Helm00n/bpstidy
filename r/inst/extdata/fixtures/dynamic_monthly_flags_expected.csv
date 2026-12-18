@@ -1,0 +1,5 @@
+domain_code,domain_name,var_id,var_label,vervar,turvar,year,period,value,unit,flag
+3500,Jawa Timur,2045,Garis Kemiskinan,Kota Surabaya,Perkotaan,2025,Januari,625400.5,Rupiah/Kapita/Bulan,sementara
+3500,Jawa Timur,2045,Garis Kemiskinan,Kota Surabaya,Perkotaan,2025,Februari,630100.0,Rupiah/Kapita/Bulan,sangat_sementara
+3500,Jawa Timur,2045,Garis Kemiskinan,Kota Surabaya,Perdesaan,2025,Januari,512000.0,Rupiah/Kapita/Bulan,
+3500,Jawa Timur,2045,Garis Kemiskinan,Kota Surabaya,Perdesaan,2025,Februari,,Rupiah/Kapita/Bulan,tidak_tersedia

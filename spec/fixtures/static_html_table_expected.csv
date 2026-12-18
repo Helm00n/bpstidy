@@ -1,0 +1,5 @@
+domain_code,domain_name,var_id,var_label,vervar,turvar,year,period,value,unit,flag
+0000,Indonesia,static:1491,"Jumlah Penduduk Menurut Provinsi (Ribu Jiwa), 2023-2024",DKI Jakarta,Jumlah Penduduk,2023,,10672.1,,
+0000,Indonesia,static:1491,"Jumlah Penduduk Menurut Provinsi (Ribu Jiwa), 2023-2024",DKI Jakarta,Jumlah Penduduk,2024,,10684.9,,sementara
+0000,Indonesia,static:1491,"Jumlah Penduduk Menurut Provinsi (Ribu Jiwa), 2023-2024",Jawa Timur,Jumlah Penduduk,2023,,41528.0,,
+0000,Indonesia,static:1491,"Jumlah Penduduk Menurut Provinsi (Ribu Jiwa), 2023-2024",Jawa Timur,Jumlah Penduduk,2024,,,,tidak_tersedia

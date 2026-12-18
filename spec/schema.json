@@ -1,0 +1,30 @@
+{
+  "schema_version": "0.1.0",
+  "description": "Kontrak skema tidy output lintas bahasa (Python & R) untuk bpstidy.",
+  "tidy_columns": [
+    {"name": "domain_code", "type": "string", "nullable": false},
+    {"name": "domain_name", "type": "string", "nullable": true},
+    {"name": "var_id", "type": "string", "nullable": false},
+    {"name": "var_label", "type": "string", "nullable": false},
+    {"name": "vervar", "type": "string", "nullable": false},
+    {"name": "turvar", "type": "string", "nullable": true},
+    {"name": "year", "type": "string", "nullable": false},
+    {"name": "period", "type": "string", "nullable": true},
+    {"name": "value", "type": "number", "nullable": true},
+    {"name": "unit", "type": "string", "nullable": true},
+    {"name": "flag", "type": "string", "nullable": true}
+  ],
+  "missing_tokens": ["", "-", "--", "na", "n/a", "null", "none", "t.a", "tidak tersedia"],
+  "flag_rules": {
+    "*": "sementara",
+    "**": "sangat_sementara",
+    "***": "diperbaiki",
+    "r": "diperbaiki",
+    "e": "estimasi"
+  },
+  "excel_sheets": {
+    "data_sheet": "Data",
+    "metadata_sheet": "Metadata_Sitasi",
+    "no_merged_cells_in_data": true
+  }
+}

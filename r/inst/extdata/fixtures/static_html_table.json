@@ -1,0 +1,14 @@
+{
+  "status": "OK",
+  "data-availability": "available",
+  "data": {
+    "table_id": 1491,
+    "title": "Jumlah Penduduk Menurut Provinsi (Ribu Jiwa), 2023-2024",
+    "subj_id": 12,
+    "subj": "Kependudukan",
+    "updt_date": "2025-02-20",
+    "size": "15.2 KB",
+    "excel": "https://www.bps.go.id/statictable/1491.xlsx",
+    "table": "<table><thead><tr><th rowspan=\"2\">Provinsi</th><th colspan=\"2\">Jumlah Penduduk</th></tr><tr><th>2023</th><th>2024</th></tr></thead><tbody><tr><td>DKI Jakarta</td><td>10.672,1</td><td>10.684,9*</td></tr><tr><td>Jawa Timur</td><td>41.528,0</td><td>-</td></tr></tbody></table>"
+  }
+}
