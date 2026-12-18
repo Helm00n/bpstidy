@@ -1,11 +1,13 @@
-# SQLite TTL disk cache untuk bpstidy R (tanpa menyimpan API key)
+# SQLite TTL disk cache untuk bpstidy R (tanpa menyimpan API key).
+# Menyimpan teks respons mentah agar angka tidak berubah saat dibaca ulang dari cache.
+
+.bps_cache_dir <- function(cache_dir = NULL) {
+  if (!is.null(cache_dir)) return(cache_dir)
+  getOption("bpstidy.cache_dir", tools::R_user_dir("bpstidy", which = "cache"))
+}
 
 .bps_cache_path <- function(cache_dir = NULL) {
-  dir_path <- if (is.null(cache_dir)) {
-    file.path(tools::R_user_dir("bpstidy", which = "cache"))
-  } else {
-    cache_dir
-  }
+  dir_path <- .bps_cache_dir(cache_dir)
   if (!dir.exists(dir_path)) {
     dir.create(dir_path, recursive = TRUE, showWarnings = FALSE)
   }
@@ -39,10 +41,10 @@
     DBI::dbExecute(con, "DELETE FROM responses WHERE cache_key = ?", params = list(key))
     return(NULL)
   }
-  jsonlite::fromJSON(row$payload[[1]], simplifyVector = FALSE)
+  row$payload[[1]]
 }
 
-.bps_cache_set <- function(key, payload, cache_dir = NULL, ttl_seconds = 86400) {
+.bps_cache_set <- function(key, body_txt, cache_dir = NULL, ttl_seconds = 86400) {
   if (ttl_seconds <= 0) return(invisible(NULL))
   db_path <- .bps_cache_path(cache_dir)
   con <- DBI::dbConnect(RSQLite::SQLite(), db_path)
@@ -51,7 +53,22 @@
   DBI::dbExecute(
     con,
     "INSERT OR REPLACE INTO responses (cache_key, created_at, payload) VALUES (?, ?, ?)",
-    params = list(key, as.numeric(Sys.time()), jsonlite::toJSON(payload, auto_unbox = TRUE))
+    params = list(key, as.numeric(Sys.time()), body_txt)
   )
   invisible(NULL)
+}
+
+#' Clear the local bpstidy response cache
+#'
+#' Removes all cached BPS API responses. The cache lives in
+#' `tools::R_user_dir("bpstidy", "cache")` unless `options(bpstidy.cache_dir = ...)` is set.
+#'
+#' @param cache_dir Optional cache directory; defaults to the package cache directory.
+#' @return Invisibly returns `TRUE` if a cache file was removed, `FALSE` otherwise.
+#' @export
+#' @examples
+#' bps_cache_clear(cache_dir = tempfile("bpstidy-cache-"))
+bps_cache_clear <- function(cache_dir = NULL) {
+  db_path <- file.path(.bps_cache_dir(cache_dir), "cache.sqlite3")
+  invisible(file.exists(db_path) && file.remove(db_path))
 }

@@ -1,4 +1,5 @@
 export(bps_build_citation)
+export(bps_cache_clear)
 export(bps_clean_value)
 export(bps_domains)
 export(bps_dynamic)

@@ -42,3 +42,11 @@ A `tibble` with `citation` and `warnings` attributes.
 \description{
 Fetch and parse a BPS dynamic table into a tidy or wide tibble
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+poverty <- bps_dynamic("0000", 195, years = "2023:2024")
+head(poverty)
+attr(poverty, "citation")$apa7
+}
+}

@@ -25,7 +25,9 @@ def test_missing_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_secret_masking_never_leaks_key(tmp_path: Path) -> None:
     secret = "SUPER_SECRET_TOKEN_999"
-    assert secret not in mask_secret(f"https://webapi.bps.go.id/v1/api/domain/key/{secret}/", secret)
+    assert secret not in mask_secret(
+        f"https://webapi.bps.go.id/v1/api/domain/key/{secret}/", secret
+    )
 
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(500, json={"status": "Error"})
@@ -150,3 +152,65 @@ def test_dynamic_table_auto_resolves_required_th_and_calendar_years(tmp_path: Pa
 
     res_year = client.get_dynamic_table("0000", 1953, years="2024:2025")
     assert len(res_year.records) == 4
+
+
+def _routing_client(tmp_path: Path, routes: dict[str, dict], lang: str = "ind") -> BPSClient:
+    def handler(request: httpx.Request) -> httpx.Response:
+        for needle, payload in routes.items():
+            if needle in request.url.path:
+                return httpx.Response(200, json=payload)
+        return httpx.Response(404, text="not found")
+
+    return BPSClient(
+        api_key="dummy_key",
+        lang=lang,
+        rate_limit_per_sec=0,
+        backoff_base=0.0,
+        cache_dir=tmp_path,
+        http_client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+
+def test_regional_domain_name_resolved_for_citation(tmp_path: Path) -> None:
+    client = _routing_client(
+        tmp_path,
+        {
+            "domain/type/all": _load_json("domains.json"),
+            "statictable": _load_json("static_html_table.json"),
+        },
+    )
+    res = client.get_static_table("3500", 1491)
+    assert res.citation.domain_name == "Provinsi Jawa Timur"
+    assert res.citation.apa7.startswith("Badan Pusat Statistik Provinsi Jawa Timur.")
+
+
+def test_static_table_uses_client_lang_locale(tmp_path: Path) -> None:
+    payload = _load_json("static_html_table.json")
+    payload["data"]["table"] = (
+        "<table><tr><th>Wilayah</th><th>2024</th></tr>"
+        "<tr><td>A</td><td>1,234</td></tr><tr><td>B</td><td>512</td></tr></table>"
+    )
+    client = _routing_client(tmp_path, {"statictable": payload}, lang="eng")
+    res = client.get_static_table("0000", 1491)
+    assert res.records[0]["value"] == 1234.0
+
+
+def test_invalid_segment_rejected(tmp_path: Path) -> None:
+    client = _routing_client(tmp_path, {})
+    with pytest.raises(ValueError):
+        client.get_static_table("0000/../x", 1)
+    with pytest.raises(ValueError):
+        client.list_years("0000", "195/key/abc")
+
+
+def test_retry_after_header_respected(tmp_path: Path) -> None:
+    client = _routing_client(tmp_path, {})
+    resp = httpx.Response(429, headers={"Retry-After": "2"})
+    assert client._retry_delay(resp, attempt=0) == 2.0
+    assert client._retry_delay(httpx.Response(429, headers={"Retry-After": "999"}), 0) == 60.0
+
+
+def test_cache_dir_not_created_when_cache_unused(tmp_path: Path) -> None:
+    cache_dir = tmp_path / "never"
+    BPSClient(api_key="dummy_key", cache_dir=cache_dir, use_cache=False)
+    assert not cache_dir.exists()

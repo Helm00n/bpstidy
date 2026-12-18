@@ -15,3 +15,11 @@ A wide `tibble` with preserved `citation` and `warnings` attributes.
 \description{
 Pivot a tidy BPS tibble to wide cross-tabulation format
 }
+\examples{
+payload <- jsonlite::fromJSON(
+  system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+  simplifyVector = FALSE
+)
+tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+bps_pivot_wide(tbl)
+}

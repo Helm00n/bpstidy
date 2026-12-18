@@ -9,7 +9,7 @@ Wrapper client open-source (*unofficial*) untuk **Web API Badan Pusat Statistik 
 
 ## Fitur Utama
 - **Auto-tidy `dynamictable` & `statictable`:** Dekode key gabungan BPS dan parse tabel HTML statis (termasuk proteksi bug `rowspan` Excel-HTML BPS + mode `raw=True`).
-- **Pembersih angka statistik:** Normalisasi format angka Indonesia/Inggris (`625.400,50*`, `512.000`, `4,15`), ubah `-`/`NA` ke `None`, dan ekstrak tanda `*`/`**`/`***`/`r`/`e` ke kolom `flag`.
+- **Pembersih angka statistik:** Normalisasi format angka Indonesia/Inggris (`625.400,50*`, `512.000`, `4,15`), ubah `-`/`NA` ke `None`, dan ekstrak tanda `*`/`**`/`***` (juga gaya catatan kaki `*)`), `r`, dan `e` ke kolom `flag`.
 - **Tahun kalender otomatis:** Cukup pakai `years="2023:2025"` atau kosongkan (auto-fetch semua tahun tersedia) tanpa menghafal kode internal `th_id` BPS.
 - **Export siap Excel/SPSS/Minitab:** `.xlsx` 2 sheet (`Data` tanpa *merged cells* + `Metadata_Sitasi` berisi atribusi BPS, APA 7, dan catatan metodologi) dan `.csv` UTF-8.
 - **Aman ToS BPS:** `BPS_API_KEY` dibaca dari env/argumen (tersensor di log/error), rate-limiter 2 req/detik, retry/backoff, dan cache disk SQLite (TTL 24 jam).

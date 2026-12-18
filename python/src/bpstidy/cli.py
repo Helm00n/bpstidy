@@ -38,7 +38,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_fetch = sub.add_parser("fetch", help="Unduh dynamic table BPS ke .xlsx atau .csv")
     p_fetch.add_argument("--domain", required=True, help="Kode domain BPS (mis. 0000, 3500)")
     p_fetch.add_argument("--var", dest="var_id", required=True, help="ID variabel BPS")
-    p_fetch.add_argument("--th", default=None, help="Opsional kode th_id BPS (mis. 124 atau 123:125)")
+    p_fetch.add_argument(
+        "--th", default=None, help="Opsional kode th_id BPS (mis. 124 atau 123:125)"
+    )
     p_fetch.add_argument(
         "--years",
         default=None,
@@ -136,8 +138,15 @@ def run_cli(argv: Sequence[str] | None = None, *, client: BPSClient | None = Non
             return 0
 
         return 1
-    except (BPSAPIError, ValueError) as exc:
+    except (BPSAPIError, ValueError, TypeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(
+            f"Error: gagal menulis file ({exc}). Pastikan file tidak sedang dibuka di Excel "
+            "dan folder tujuan bisa ditulis.",
+            file=sys.stderr,
+        )
         return 1
     finally:
         if owns_client:

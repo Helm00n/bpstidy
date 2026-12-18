@@ -29,3 +29,10 @@ A `tibble` of BPS subjects.
 \description{
 List BPS statistical subjects for a domain
 }
+\examples{
+\dontrun{
+# Requires a free BPS API key: Sys.setenv(BPS_API_KEY = "<YOUR_KEY>")
+subj <- bps_subjects("0000", max_pages = 1)
+head(subj)
+}
+}

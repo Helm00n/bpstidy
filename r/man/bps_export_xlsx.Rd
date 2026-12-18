@@ -19,3 +19,11 @@ Invisibly returns `path`.
 Writes sheet `Data` (clean numeric values, frozen header, no merged cells)
 and sheet `Metadata_Sitasi` (BPS attribution, APA 7 citation, methodology notes).
 }
+\examples{
+payload <- jsonlite::fromJSON(
+  system.file("extdata", "fixtures", "dynamic_annual.json", package = "bpstidy"),
+  simplifyVector = FALSE
+)
+tbl <- bps_parse_dynamic(payload, "0000", "Indonesia")
+bps_export_xlsx(tbl, tempfile(fileext = ".xlsx"))
+}

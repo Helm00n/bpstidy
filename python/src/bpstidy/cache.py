@@ -6,6 +6,7 @@ import hashlib
 import json
 import sqlite3
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -16,12 +17,15 @@ class DiskCache:
     def __init__(self, cache_dir: Path, ttl_seconds: int = 86_400) -> None:
         self.cache_dir = cache_dir
         self.ttl_seconds = ttl_seconds
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.db_path = self.cache_dir / "cache.sqlite3"
-        self._init_db()
+        self._ready = False
 
-    def _init_db(self) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+    def _connect(self) -> sqlite3.Connection:
+        """Buat folder & tabel cache saat pertama dipakai (bukan saat client dibuat)."""
+        if not self._ready:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(self.db_path, timeout=30)
+        if not self._ready:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS responses (
@@ -31,6 +35,9 @@ class DiskCache:
                 )
                 """
             )
+            conn.commit()
+            self._ready = True
+        return conn
 
     @staticmethod
     def _hash_key(key: str) -> str:
@@ -41,7 +48,7 @@ class DiskCache:
             return None
         hashed = self._hash_key(key)
         now = time.time()
-        with sqlite3.connect(self.db_path) as conn:
+        with closing(self._connect()) as conn, conn:
             row = conn.execute(
                 "SELECT created_at, payload FROM responses WHERE cache_key = ?",
                 (hashed,),
@@ -58,7 +65,7 @@ class DiskCache:
         if self.ttl_seconds <= 0:
             return
         hashed = self._hash_key(key)
-        with sqlite3.connect(self.db_path) as conn:
+        with closing(self._connect()) as conn, conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO responses (cache_key, created_at, payload)
@@ -68,5 +75,5 @@ class DiskCache:
             )
 
     def clear(self) -> None:
-        with sqlite3.connect(self.db_path) as conn:
+        with closing(self._connect()) as conn, conn:
             conn.execute("DELETE FROM responses")

@@ -55,9 +55,9 @@ bps_export_xlsx(gk, "garis_kemiskinan_2023_2025.xlsx")
 bps_export_csv(gk, "garis_kemiskinan_2023_2025.csv")
 ```
 
-## 5. Paritas 100% dengan Python
+## 5. Setara dengan Versi Python
 
-Menariknya, parser R `bpstidy` diuji terhadap *golden fixtures* yang sama dengan versi Python (`pip install bpstidy`). Artinya, jika satu tim riset bekerja lintas Python dan R, hasil tabel dan penanganan *missing value*/*flag* dijamin 100% identik.
+Menariknya, parser R `bpstidy` diuji terhadap *golden fixtures* yang sama dengan versi Python (`pip install bpstidy`). Artinya, jika satu tim riset bekerja lintas Python dan R, hasil tabel dan penanganan *missing value*/*flag* konsisten untuk kasus yang tercakup fixture, dan setiap perubahan diuji otomatis di CI untuk kedua bahasa.
 
 - **GitHub:** https://github.com/Helm00n/bpstidy
 - **PyPI (versi Python):** https://pypi.org/project/bpstidy/

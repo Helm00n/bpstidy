@@ -44,12 +44,16 @@ def test_dynamic_monthly_flags_matches_golden_fixture() -> None:
         domain_name="Jawa Timur",
         accessed_on=date(2026, 12, 18),
     )
-    assert _serialize_records(res.records) == _read_expected_csv("dynamic_monthly_flags_expected.csv")
+    assert _serialize_records(res.records) == _read_expected_csv(
+        "dynamic_monthly_flags_expected.csv"
+    )
 
 
 def test_dynamic_wide_format() -> None:
     payload = json.loads((FIXTURES / "dynamic_annual.json").read_text(encoding="utf-8"))
-    res = parse_dynamic_table(payload, domain_code="0000", domain_name="Indonesia", table_format="wide")
+    res = parse_dynamic_table(
+        payload, domain_code="0000", domain_name="Indonesia", table_format="wide"
+    )
     assert res.table_format == "wide"
     assert "2024" in res.columns and "2025" in res.columns
     assert len(res.records) == 2
@@ -98,7 +102,9 @@ def test_verified_live_recorded_fixtures_match_golden_csv() -> None:
             accessed_on=date(2026, 12, 18),
         )
         assert len(res.records) == len(payload["datacontent"])
-        assert _serialize_records(res.records) == _read_expected_csv(f"recorded/{name}_expected.csv")
+        assert _serialize_records(res.records) == _read_expected_csv(
+            f"recorded/{name}_expected.csv"
+        )
 
     static_payload = json.loads((recorded / "static_0000_2264.json").read_text(encoding="utf-8"))
     sres = parse_static_table(
@@ -112,3 +118,39 @@ def test_verified_live_recorded_fixtures_match_golden_csv() -> None:
     assert _serialize_records(sres.records) == _read_expected_csv(
         "recorded/static_0000_2264_expected.csv"
     )
+
+
+def _static_payload(table_html: str, updt_date: str = "") -> dict:
+    return {
+        "status": "OK",
+        "data": {"table_id": 9, "title": "Uji", "updt_date": updt_date, "table": table_html},
+    }
+
+
+def test_static_skips_group_rows_and_infers_decimal_dot() -> None:
+    html_table = (
+        "<table><tr><th>Wilayah</th><th>2023</th><th>2024</th></tr>"
+        "<tr><td>JAWA</td><td></td><td></td></tr>"
+        "<tr><td>Jawa Barat</td><td>4.15</td><td>12.345</td></tr></table>"
+    )
+    res = parse_static_table(_static_payload(html_table), domain_code="0000", locale="ind")
+    assert [r["vervar"] for r in res.records] == ["Jawa Barat", "Jawa Barat"]
+    assert [r["value"] for r in res.records] == [4.15, 12.345]
+    assert any("eng" in w for w in res.warnings)
+
+
+def test_citation_without_publication_year_uses_tt() -> None:
+    html_table = (
+        "<table><tr><th>Wilayah</th><th>2024</th></tr><tr><td>A</td><td>1</td></tr></table>"
+    )
+    res = parse_static_table(
+        _static_payload(html_table), domain_code="0000", accessed_on=date(2026, 1, 2)
+    )
+    assert "(t.t.)" in res.citation.apa7
+
+
+def test_dynamic_warns_when_datacontent_unmapped() -> None:
+    payload = json.loads((FIXTURES / "dynamic_annual.json").read_text(encoding="utf-8"))
+    payload["datacontent"]["999999999"] = 1.0
+    res = parse_dynamic_table(payload, domain_code="0000")
+    assert any("tidak terpetakan" in w for w in res.warnings)

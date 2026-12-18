@@ -32,7 +32,9 @@ def main() -> None:
         )
         p1.to_xlsx(out_dir / "tabel_silang_p1_2023_2025.xlsx")
 
-        print(f"Selesai. Baris Garis Kemiskinan: {len(gk.records)} | Baris P1 wide: {len(p1.records)}")
+        print(
+            f"Selesai. Baris Garis Kemiskinan: {len(gk.records)} | Baris P1 wide: {len(p1.records)}"
+        )
         print("\nSitasi APA 7 otomatis:")
         print("-", gk.citation.apa7)
         print("-", p1.citation.apa7)

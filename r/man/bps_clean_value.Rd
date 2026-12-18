@@ -17,7 +17,7 @@ A list with numeric `value` and character `flag`.
 \description{
 Normalizes Indonesian and English number strings, maps missing tokens
 (`-`, `NA`, `n/a`, empty) to `NA_real_`, and extracts statistical note
-markers (`*`, `**`, `***`, `r`, `e`) into a standardized `flag`.
+markers (`*`, `**`, `***`, footnote style `*)`, `r`, `e`) into a standardized `flag`.
 }
 \examples{
 bps_clean_value("625.400,50*")
